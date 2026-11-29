@@ -3,6 +3,7 @@
 const reporters = {
   text: require('./text'),
   json: require('./json'),
+  github: require('./github'),
 };
 
 function getReporter(name) {
