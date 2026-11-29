@@ -1,0 +1,13 @@
+- id: fixmate
+  name: fixmate
+  description: Find small, common mistakes in text and config files.
+  entry: fixmate
+  language: node
+  types: [file]
+
+- id: fixmate-fix
+  name: fixmate (fix)
+  description: Fix small, common mistakes in text and config files.
+  entry: fixmate --fix
+  language: node
+  types: [file]
