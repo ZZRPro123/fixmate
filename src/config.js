@@ -31,7 +31,7 @@ function readConfig(file) {
     throw err;
   }
   try {
-    return JSON.parse(raw.replace(/^﻿/, ''));
+    return JSON.parse(raw.replace(/^\ufeff/, ''));
   } catch (err) {
     throw new ConfigError(`${file} is not valid JSON: ${err.message}`);
   }

@@ -18,7 +18,7 @@ const NAMES = {
   0x2068: 'FIRST STRONG ISOLATE',
   0x2069: 'POP DIRECTIONAL ISOLATE',
 };
-const PATTERN = /[‪-‮⁦-⁩]/g;
+const PATTERN = /[\u202a-\u202e\u2066-\u2069]/g;
 const PROSE = /\.(md|markdown|mdx|txt|rst|adoc|asciidoc)$/i;
 
 module.exports = {

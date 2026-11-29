@@ -49,7 +49,7 @@ test('summarize adds up results', () => {
 test('isBinary and decode', () => {
   assert.equal(isBinary(Buffer.from('plain text')), false);
   assert.equal(isBinary(Buffer.from([1, 0, 2])), true);
-  assert.deepEqual(decode(Buffer.from('﻿hi')), { text: '﻿hi', validUtf8: true });
+  assert.deepEqual(decode(Buffer.from('\ufeffhi')), { text: '\ufeffhi', validUtf8: true });
   assert.equal(decode(Buffer.from([0xff, 0xfe, 0x41])).validUtf8, false);
 });
 
