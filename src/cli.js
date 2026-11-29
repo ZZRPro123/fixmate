@@ -22,6 +22,8 @@ const OPTIONS = [
   { name: 'diff', flags: ['--diff'], type: 'boolean', description: 'Show what --fix would change, without writing (exit 1 if anything would)' },
   { name: 'config', flags: ['-c', '--config'], type: 'string', argName: 'file', description: 'Use this config file instead of .fixmate.json' },
   { name: 'format', flags: ['-f', '--format'], type: 'string', argName: 'name', default: 'text', choices: formats, description: `Output format: ${formats.join(', ')} (default: text)` },
+  { name: 'color', flags: ['--color'], type: 'boolean', default: null, description: 'Force coloured output' },
+  { name: 'color', flags: ['--no-color'], type: 'boolean', negate: true, default: null, description: 'Disable coloured output (NO_COLOR is also respected)' },
   { name: 'quiet', flags: ['-q', '--quiet'], type: 'boolean', description: 'Report errors only, not warnings' },
   { name: 'maxWarnings', flags: ['--max-warnings'], type: 'number', argName: 'n', description: 'Exit with code 1 if there are more than n warnings' },
   { name: 'listRules', flags: ['--list-rules'], type: 'boolean', description: 'List all rules and exit' },
@@ -135,6 +137,8 @@ function defaultIO() {
     stdout: (s) => process.stdout.write(s),
     stderr: (s) => process.stderr.write(s),
     cwd: process.cwd(),
+    isTTY: Boolean(process.stdout.isTTY),
+    env: process.env,
   };
 }
 
@@ -193,13 +197,23 @@ function main(argv, io = defaultIO()) {
     }
   }
   const total = summarize(results);
-  io.stdout(getReporter(opts.format)(opts.quiet ? results.map(errorsOnly) : results));
+  io.stdout(getReporter(opts.format)(opts.quiet ? results.map(errorsOnly) : results, { color: useColor(opts, io) }));
   if (total.errorCount > 0) return 1;
   if (opts.maxWarnings !== undefined && total.warningCount > opts.maxWarnings) {
     io.stderr(`fixmate: ${plural(total.warningCount, 'warning')}, more than --max-warnings ${opts.maxWarnings}\n`);
     return 1;
   }
   return 0;
+}
+
+// --color / --no-color win; then NO_COLOR and FORCE_COLOR
+// (https://no-color.org); otherwise colour only when writing to a terminal.
+function useColor(opts, io) {
+  if (opts.color !== null) return opts.color;
+  const env = io.env || {};
+  if (env.NO_COLOR) return false;
+  if (env.FORCE_COLOR && env.FORCE_COLOR !== '0') return true;
+  return Boolean(io.isTTY);
 }
 
 function errorsOnly(result) {
