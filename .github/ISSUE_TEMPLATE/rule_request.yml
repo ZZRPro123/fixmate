@@ -1,0 +1,25 @@
+name: Rule idea
+description: Suggest a new check, or an option for an existing rule.
+labels: [rule idea]
+body:
+  - type: textarea
+    id: problem
+    attributes:
+      label: What mistake should fixmate catch?
+      description: Describe the problem and why it matters. A real example helps a lot.
+    validations:
+      required: true
+  - type: textarea
+    id: examples
+    attributes:
+      label: Examples
+      description: Something the rule should report, and something similar it should not.
+      render: text
+  - type: dropdown
+    id: fixable
+    attributes:
+      label: Could it be fixed automatically and safely?
+      options:
+        - "Yes"
+        - "No"
+        - Not sure
