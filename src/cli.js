@@ -6,10 +6,11 @@ const pkg = require('../package.json');
 const { walk, DEFAULT_IGNORES, PathError } = require('./walk');
 const { createIgnore } = require('./ignore');
 const { loadRules } = require('./rules');
-const { lintFile, defaultRuleSet, summarize } = require('./engine');
+const { lintFile, defaultRuleSet, summarize, count } = require('./engine');
 const { getReporter, formats } = require('./reporters');
 const { loadConfig, buildRuleSet, ignorePatterns, ConfigError } = require('./config');
 const { unifiedDiff } = require('./diff');
+const { plural } = require('./text');
 
 class UsageError extends Error {}
 
@@ -21,6 +22,8 @@ const OPTIONS = [
   { name: 'diff', flags: ['--diff'], type: 'boolean', description: 'Show what --fix would change, without writing (exit 1 if anything would)' },
   { name: 'config', flags: ['-c', '--config'], type: 'string', argName: 'file', description: 'Use this config file instead of .fixmate.json' },
   { name: 'format', flags: ['-f', '--format'], type: 'string', argName: 'name', default: 'text', choices: formats, description: `Output format: ${formats.join(', ')} (default: text)` },
+  { name: 'quiet', flags: ['-q', '--quiet'], type: 'boolean', description: 'Report errors only, not warnings' },
+  { name: 'maxWarnings', flags: ['--max-warnings'], type: 'number', argName: 'n', description: 'Exit with code 1 if there are more than n warnings' },
   { name: 'listRules', flags: ['--list-rules'], type: 'boolean', description: 'List all rules and exit' },
   { name: 'only', flags: ['--rule'], type: 'list', argName: 'id', description: 'Only run these rules (repeat or comma-separate)' },
   { name: 'disable', flags: ['--disable'], type: 'list', argName: 'id', description: 'Turn these rules off (repeat or comma-separate)' },
@@ -189,8 +192,19 @@ function main(argv, io = defaultIO()) {
       fs.writeFileSync(path.resolve(io.cwd, result.path), result.output, 'utf8');
     }
   }
-  io.stdout(getReporter(opts.format)(results));
-  return summarize(results).errorCount > 0 ? 1 : 0;
+  const total = summarize(results);
+  io.stdout(getReporter(opts.format)(opts.quiet ? results.map(errorsOnly) : results));
+  if (total.errorCount > 0) return 1;
+  if (opts.maxWarnings !== undefined && total.warningCount > opts.maxWarnings) {
+    io.stderr(`fixmate: ${plural(total.warningCount, 'warning')}, more than --max-warnings ${opts.maxWarnings}\n`);
+    return 1;
+  }
+  return 0;
+}
+
+function errorsOnly(result) {
+  const issues = result.issues.filter((i) => i.severity === 'error');
+  return { ...result, issues, ...count(issues) };
 }
 
 module.exports = { main, parseArgs, helpText, UsageError, OPTIONS };
