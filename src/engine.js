@@ -30,7 +30,12 @@ function loadFile(root, relPath) {
   if (size > MAX_READ_BYTES) {
     return { path: relPath, absolutePath, root, buffer: null, size, binary: true, tooLarge: true, text: null, validUtf8: true };
   }
-  const buffer = fs.readFileSync(absolutePath);
+  return fileFromBuffer(root, relPath, fs.readFileSync(absolutePath));
+}
+
+// Builds the file object rules see from in-memory content, e.g. stdin.
+function fileFromBuffer(root, relPath, buffer) {
+  const absolutePath = path.resolve(root, relPath);
   const binary = isBinary(buffer);
   const file = { path: relPath, absolutePath, root, buffer, size: buffer.length, binary, text: null, validUtf8: true };
   if (!binary) Object.assign(file, decode(buffer));
@@ -116,9 +121,18 @@ function fixText(file, entries) {
 // path to a list of entries (so settings can differ per file).
 // With `fix: true`, the result's `output` holds the fixed text when it
 // differs from the original; issues are those that remain after fixing.
-function lintFile(root, relPath, ruleSet, { fix = false } = {}) {
+function lintFile(root, relPath, ruleSet, options = {}) {
+  return lintLoaded(loadFile(root, relPath), ruleSet, options);
+}
+
+// Like lintFile, but for content that is already in memory.
+function lintBuffer(root, relPath, buffer, ruleSet, options = {}) {
+  return lintLoaded(fileFromBuffer(root, relPath, buffer), ruleSet, options);
+}
+
+function lintLoaded(file, ruleSet, { fix = false } = {}) {
+  const relPath = file.path;
   const entries = typeof ruleSet === 'function' ? ruleSet(relPath) : ruleSet;
-  const file = loadFile(root, relPath);
   const result = { path: relPath };
   let text = file.text;
   if (fix) {
@@ -143,4 +157,4 @@ function summarize(results) {
   return total;
 }
 
-module.exports = { MAX_READ_BYTES, lintFile, fixText, checkFile, loadFile, defaultRuleSet, summarize, isBinary, decode, count, applies, contextFor };
+module.exports = { MAX_READ_BYTES, lintFile, lintBuffer, fixText, checkFile, loadFile, defaultRuleSet, summarize, isBinary, decode, count, applies, contextFor };

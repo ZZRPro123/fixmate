@@ -3,10 +3,10 @@
 const fs = require('node:fs');
 const path = require('node:path');
 const pkg = require('../package.json');
-const { walk, DEFAULT_IGNORES, PathError } = require('./walk');
+const { walk, DEFAULT_IGNORES, PathError, toPosix } = require('./walk');
 const { createIgnore } = require('./ignore');
 const { loadRules } = require('./rules');
-const { lintFile, defaultRuleSet, summarize, count } = require('./engine');
+const { lintFile, lintBuffer, defaultRuleSet, summarize, count } = require('./engine');
 const { getReporter, formats } = require('./reporters');
 const { loadConfig, buildRuleSet, ignorePatterns, ConfigError } = require('./config');
 const { unifiedDiff } = require('./diff');
@@ -22,6 +22,8 @@ const OPTIONS = [
   { name: 'diff', flags: ['--diff'], type: 'boolean', description: 'Show what --fix would change, without writing (exit 1 if anything would)' },
   { name: 'config', flags: ['-c', '--config'], type: 'string', argName: 'file', description: 'Use this config file instead of .fixmate.json' },
   { name: 'format', flags: ['-f', '--format'], type: 'string', argName: 'name', default: 'text', choices: formats, description: `Output format: ${formats.join(', ')} (default: text)` },
+  { name: 'stdin', flags: ['--stdin'], type: 'boolean', description: 'Read one file from standard input (with --fix, print the fixed text)' },
+  { name: 'stdinFilename', flags: ['--stdin-filename'], type: 'string', argName: 'path', description: 'File name to use for standard input (default: stdin.txt)' },
   { name: 'color', flags: ['--color'], type: 'boolean', default: null, description: 'Force coloured output' },
   { name: 'color', flags: ['--no-color'], type: 'boolean', negate: true, default: null, description: 'Disable coloured output (NO_COLOR is also respected)' },
   { name: 'quiet', flags: ['-q', '--quiet'], type: 'boolean', description: 'Report errors only, not warnings' },
@@ -137,6 +139,7 @@ function defaultIO() {
     stdout: (s) => process.stdout.write(s),
     stderr: (s) => process.stderr.write(s),
     cwd: process.cwd(),
+    readStdin: () => fs.readFileSync(0),
     isTTY: Boolean(process.stdout.isTTY),
     env: process.env,
   };
@@ -172,11 +175,32 @@ function main(argv, io = defaultIO()) {
     const { config } = loadConfig(io.cwd, opts.config);
     const rules = loadRules();
     ruleSet = selectRules(buildRuleSet(defaultRuleSet(rules), config), rules, opts.only, opts.disable);
-    files = walk(io.cwd, paths, { ignore: createIgnore(ignorePatterns(io.cwd, config, DEFAULT_IGNORES)) });
+    if (opts.stdin && opts.paths.length) throw new UsageError('--stdin cannot be combined with paths');
+    if (opts.stdinFilename && !opts.stdin) throw new UsageError('--stdin-filename needs --stdin');
+    if (!opts.stdin) files = walk(io.cwd, paths, { ignore: createIgnore(ignorePatterns(io.cwd, config, DEFAULT_IGNORES)) });
   } catch (err) {
     if (!(err instanceof PathError) && !(err instanceof ConfigError) && !(err instanceof UsageError)) throw err;
     io.stderr(`fixmate: ${err.message}\n`);
     return 2;
+  }
+
+  if (opts.stdin) {
+    const name = toPosix(opts.stdinFilename || 'stdin.txt');
+    const input = io.readStdin();
+    const result = lintBuffer(io.cwd, name, input, ruleSet, { fix: opts.fix || opts.diff });
+    if (opts.diff) {
+      if (result.output !== undefined) io.stdout(unifiedDiff(result.original, result.output, name));
+      return result.output !== undefined ? 1 : 0;
+    }
+    if (opts.fix) {
+      // Editors pipe a buffer in and replace it with what comes out, so
+      // print only the text; remaining problems go to stderr.
+      io.stdout(result.output !== undefined ? result.output : input);
+      if (result.issues.length) io.stderr(getReporter('text')([result]));
+      return result.errorCount > 0 ? 1 : 0;
+    }
+    io.stdout(getReporter(opts.format)([result], { color: useColor(opts, io) }));
+    return result.errorCount > 0 ? 1 : 0;
   }
 
   if (opts.diff) {
