@@ -1,0 +1,52 @@
+# Output formats
+
+Choose a format with `--format <name>` (or `-f <name>`).
+
+## text (default)
+
+Human-readable output, grouped by file:
+
+```text
+src/app.js
+  3:14  error    Trailing whitespace.             trailing-whitespace
+  9:1   warning  Indented with tabs, but most...  mixed-indentation
+
+✖ 2 problems (1 error, 1 warning)
+  1 of them can be fixed with --fix
+```
+
+## json
+
+A single JSON object, for scripts and other tools. Every scanned file is
+listed, including files without problems.
+
+```json
+{
+  "results": [
+    {
+      "path": "src/app.js",
+      "errorCount": 1,
+      "warningCount": 0,
+      "fixableCount": 1,
+      "fixed": false,
+      "issues": [
+        {
+          "ruleId": "trailing-whitespace",
+          "severity": "error",
+          "line": 3,
+          "column": 14,
+          "message": "Trailing whitespace.",
+          "fixable": true
+        }
+      ]
+    }
+  ],
+  "summary": { "fileCount": 1, "errorCount": 1, "warningCount": 0, "fixableCount": 1 }
+}
+```
+
+- `path` uses `/` separators and is relative to the current directory.
+- `severity` is `"error"` or `"warn"`.
+- `line` and `column` start at 1.
+- `fixed` is `true` when `--fix` changed the file. `issues` then lists only
+  problems that remain.

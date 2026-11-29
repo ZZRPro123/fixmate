@@ -2,6 +2,7 @@
 
 const reporters = {
   text: require('./text'),
+  json: require('./json'),
 };
 
 function getReporter(name) {
