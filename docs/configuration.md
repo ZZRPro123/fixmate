@@ -16,6 +16,27 @@ a different file.
 }
 ```
 
+## Ignoring files
+
+fixmate always skips `.git`, `.hg`, `.svn` and `node_modules`. It also
+skips, in this order:
+
+1. Anything matched by the `.gitignore` in the current directory (set
+   `"gitignore": false` to turn this off).
+2. Anything matched by a `.fixmateignore` file in the current directory,
+   which uses the same syntax as `.gitignore`.
+3. Anything matched by the `ignore` list in `.fixmate.json`.
+
+```json
+{
+  "ignore": ["vendor/", "*.min.js", "!vendor/our-patches/"]
+}
+```
+
+Later patterns win, so a `!pattern` in a later source re-includes a file an
+earlier source ignored. Files you name explicitly on the command line are
+always checked.
+
 ## Rules
 
 Each entry in `rules` is either a severity or `[severity, options]`:
