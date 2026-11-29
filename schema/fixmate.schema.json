@@ -1,0 +1,590 @@
+{
+  "$schema": "http://json-schema.org/draft-07/schema#",
+  "$id": "https://raw.githubusercontent.com/ZZRPro123/fixmate/main/schema/fixmate.schema.json",
+  "title": "fixmate configuration",
+  "type": "object",
+  "additionalProperties": false,
+  "definitions": {
+    "severity": {
+      "enum": [
+        "off",
+        "warn",
+        "error"
+      ]
+    },
+    "patterns": {
+      "type": "array",
+      "items": {
+        "type": "string"
+      }
+    },
+    "rules": {
+      "type": "object",
+      "additionalProperties": false,
+      "properties": {
+        "bidi-control": {
+          "description": "Disallow bidirectional control characters that can make code display differently from how it runs. (default: error)",
+          "oneOf": [
+            {
+              "$ref": "#/definitions/severity"
+            },
+            {
+              "type": "array",
+              "items": [
+                {
+                  "$ref": "#/definitions/severity"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "skipProse": {
+                      "type": "boolean",
+                      "default": true
+                    }
+                  }
+                }
+              ],
+              "minItems": 1,
+              "maxItems": 2
+            }
+          ]
+        },
+        "bom": {
+          "description": "Disallow a UTF-8 byte order mark (BOM) at the start of files. (default: error)",
+          "oneOf": [
+            {
+              "$ref": "#/definitions/severity"
+            },
+            {
+              "type": "array",
+              "items": [
+                {
+                  "$ref": "#/definitions/severity"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "allowedExtensions": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "default": [
+                        ".ps1",
+                        ".psm1",
+                        ".psd1"
+                      ]
+                    }
+                  }
+                }
+              ],
+              "minItems": 1,
+              "maxItems": 2
+            }
+          ]
+        },
+        "env-duplicate-keys": {
+          "description": "Disallow defining the same key twice in a .env file. (default: error)",
+          "oneOf": [
+            {
+              "$ref": "#/definitions/severity"
+            },
+            {
+              "type": "array",
+              "items": [
+                {
+                  "$ref": "#/definitions/severity"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {}
+                }
+              ],
+              "minItems": 1,
+              "maxItems": 2
+            }
+          ]
+        },
+        "env-example-secrets": {
+          "description": "Disallow real-looking secrets in example .env files that get committed. (default: error)",
+          "oneOf": [
+            {
+              "$ref": "#/definitions/severity"
+            },
+            {
+              "type": "array",
+              "items": [
+                {
+                  "$ref": "#/definitions/severity"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {}
+                }
+              ],
+              "minItems": 1,
+              "maxItems": 2
+            }
+          ]
+        },
+        "env-syntax": {
+          "description": "Require .env files to use KEY=VALUE lines that every dotenv parser understands. (default: error)",
+          "oneOf": [
+            {
+              "$ref": "#/definitions/severity"
+            },
+            {
+              "type": "array",
+              "items": [
+                {
+                  "$ref": "#/definitions/severity"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {}
+                }
+              ],
+              "minItems": 1,
+              "maxItems": 2
+            }
+          ]
+        },
+        "final-newline": {
+          "description": "Require files to end with exactly one newline. (default: error)",
+          "oneOf": [
+            {
+              "$ref": "#/definitions/severity"
+            },
+            {
+              "type": "array",
+              "items": [
+                {
+                  "$ref": "#/definitions/severity"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {}
+                }
+              ],
+              "minItems": 1,
+              "maxItems": 2
+            }
+          ]
+        },
+        "irregular-whitespace": {
+          "description": "Disallow invisible or unusual space characters, such as no-break and zero-width spaces. (default: warn)",
+          "oneOf": [
+            {
+              "$ref": "#/definitions/severity"
+            },
+            {
+              "type": "array",
+              "items": [
+                {
+                  "$ref": "#/definitions/severity"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "skipProse": {
+                      "type": "boolean",
+                      "default": true
+                    }
+                  }
+                }
+              ],
+              "minItems": 1,
+              "maxItems": 2
+            }
+          ]
+        },
+        "json-duplicate-keys": {
+          "description": "Disallow duplicate keys in JSON objects. (default: error)",
+          "oneOf": [
+            {
+              "$ref": "#/definitions/severity"
+            },
+            {
+              "type": "array",
+              "items": [
+                {
+                  "$ref": "#/definitions/severity"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "jsonc": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "default": [
+                        "*.jsonc",
+                        "tsconfig.json",
+                        "tsconfig.*.json",
+                        "jsconfig.json",
+                        "jsconfig.*.json",
+                        ".vscode/",
+                        ".devcontainer/",
+                        ".devcontainer.json",
+                        ".eslintrc.json",
+                        "api-extractor.json",
+                        "deno.json",
+                        "biome.json"
+                      ]
+                    }
+                  }
+                }
+              ],
+              "minItems": 1,
+              "maxItems": 2
+            }
+          ]
+        },
+        "json-syntax": {
+          "description": "Require .json files to be valid JSON, with exact error positions. (default: error)",
+          "oneOf": [
+            {
+              "$ref": "#/definitions/severity"
+            },
+            {
+              "type": "array",
+              "items": [
+                {
+                  "$ref": "#/definitions/severity"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "jsonc": {
+                      "type": "array",
+                      "items": {
+                        "type": "string"
+                      },
+                      "default": [
+                        "*.jsonc",
+                        "tsconfig.json",
+                        "tsconfig.*.json",
+                        "jsconfig.json",
+                        "jsconfig.*.json",
+                        ".vscode/",
+                        ".devcontainer/",
+                        ".devcontainer.json",
+                        ".eslintrc.json",
+                        "api-extractor.json",
+                        "deno.json",
+                        "biome.json"
+                      ]
+                    }
+                  }
+                }
+              ],
+              "minItems": 1,
+              "maxItems": 2
+            }
+          ]
+        },
+        "large-file": {
+          "description": "Disallow files larger than a size limit, including binary files. (default: warn)",
+          "oneOf": [
+            {
+              "$ref": "#/definitions/severity"
+            },
+            {
+              "type": "array",
+              "items": [
+                {
+                  "$ref": "#/definitions/severity"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "maxKilobytes": {
+                      "type": "number",
+                      "default": 5120
+                    }
+                  }
+                }
+              ],
+              "minItems": 1,
+              "maxItems": 2
+            }
+          ]
+        },
+        "line-endings": {
+          "description": "Require one line ending style (LF by default) throughout a file. (default: error)",
+          "oneOf": [
+            {
+              "$ref": "#/definitions/severity"
+            },
+            {
+              "type": "array",
+              "items": [
+                {
+                  "$ref": "#/definitions/severity"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "style": {
+                      "type": "string",
+                      "default": "lf"
+                    },
+                    "windowsScriptsUseCrlf": {
+                      "type": "boolean",
+                      "default": true
+                    }
+                  }
+                }
+              ],
+              "minItems": 1,
+              "maxItems": 2
+            }
+          ]
+        },
+        "markdown-broken-links": {
+          "description": "Disallow relative links and images in Markdown that point to missing files. (default: error)",
+          "oneOf": [
+            {
+              "$ref": "#/definitions/severity"
+            },
+            {
+              "type": "array",
+              "items": [
+                {
+                  "$ref": "#/definitions/severity"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {}
+                }
+              ],
+              "minItems": 1,
+              "maxItems": 2
+            }
+          ]
+        },
+        "markdown-heading-increment": {
+          "description": "Require Markdown heading levels to go down one level at a time. (default: warn)",
+          "oneOf": [
+            {
+              "$ref": "#/definitions/severity"
+            },
+            {
+              "type": "array",
+              "items": [
+                {
+                  "$ref": "#/definitions/severity"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {}
+                }
+              ],
+              "minItems": 1,
+              "maxItems": 2
+            }
+          ]
+        },
+        "merge-conflict-markers": {
+          "description": "Disallow unresolved Git merge conflict markers. (default: error)",
+          "oneOf": [
+            {
+              "$ref": "#/definitions/severity"
+            },
+            {
+              "type": "array",
+              "items": [
+                {
+                  "$ref": "#/definitions/severity"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {}
+                }
+              ],
+              "minItems": 1,
+              "maxItems": 2
+            }
+          ]
+        },
+        "mixed-indentation": {
+          "description": "Disallow mixing tabs and spaces for indentation within a file. (default: warn)",
+          "oneOf": [
+            {
+              "$ref": "#/definitions/severity"
+            },
+            {
+              "type": "array",
+              "items": [
+                {
+                  "$ref": "#/definitions/severity"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {}
+                }
+              ],
+              "minItems": 1,
+              "maxItems": 2
+            }
+          ]
+        },
+        "no-multiple-blank-lines": {
+          "description": "Disallow long runs of consecutive blank lines. (default: warn)",
+          "oneOf": [
+            {
+              "$ref": "#/definitions/severity"
+            },
+            {
+              "type": "array",
+              "items": [
+                {
+                  "$ref": "#/definitions/severity"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "max": {
+                      "type": "number",
+                      "default": 2
+                    }
+                  }
+                }
+              ],
+              "minItems": 1,
+              "maxItems": 2
+            }
+          ]
+        },
+        "trailing-whitespace": {
+          "description": "Disallow spaces and tabs at the end of lines. (default: error)",
+          "oneOf": [
+            {
+              "$ref": "#/definitions/severity"
+            },
+            {
+              "type": "array",
+              "items": [
+                {
+                  "$ref": "#/definitions/severity"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {
+                    "allowMarkdownHardBreaks": {
+                      "type": "boolean",
+                      "default": true
+                    }
+                  }
+                }
+              ],
+              "minItems": 1,
+              "maxItems": 2
+            }
+          ]
+        },
+        "utf8-valid": {
+          "description": "Require text files to be valid UTF-8. (default: error)",
+          "oneOf": [
+            {
+              "$ref": "#/definitions/severity"
+            },
+            {
+              "type": "array",
+              "items": [
+                {
+                  "$ref": "#/definitions/severity"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {}
+                }
+              ],
+              "minItems": 1,
+              "maxItems": 2
+            }
+          ]
+        },
+        "yaml-no-tabs": {
+          "description": "Disallow tabs for indentation in YAML files. (default: error)",
+          "oneOf": [
+            {
+              "$ref": "#/definitions/severity"
+            },
+            {
+              "type": "array",
+              "items": [
+                {
+                  "$ref": "#/definitions/severity"
+                },
+                {
+                  "type": "object",
+                  "additionalProperties": false,
+                  "properties": {}
+                }
+              ],
+              "minItems": 1,
+              "maxItems": 2
+            }
+          ]
+        }
+      }
+    }
+  },
+  "properties": {
+    "$schema": {
+      "type": "string"
+    },
+    "rules": {
+      "$ref": "#/definitions/rules"
+    },
+    "ignore": {
+      "$ref": "#/definitions/patterns",
+      "description": "gitignore-style patterns for files to skip"
+    },
+    "gitignore": {
+      "type": "boolean",
+      "default": true,
+      "description": "Skip files matched by the root .gitignore"
+    },
+    "overrides": {
+      "type": "array",
+      "items": {
+        "type": "object",
+        "additionalProperties": false,
+        "required": [
+          "files",
+          "rules"
+        ],
+        "properties": {
+          "files": {
+            "$ref": "#/definitions/patterns",
+            "minItems": 1
+          },
+          "rules": {
+            "$ref": "#/definitions/rules"
+          }
+        }
+      }
+    }
+  }
+}

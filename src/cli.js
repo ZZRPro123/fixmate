@@ -129,6 +129,7 @@ function helpText() {
 // what can be configured.
 function starterConfig(rules) {
   const config = {
+    $schema: 'https://raw.githubusercontent.com/ZZRPro123/fixmate/main/schema/fixmate.schema.json',
     rules: Object.fromEntries(rules.map((r) => [r.id, r.defaultSeverity || 'error'])),
     ignore: [],
   };

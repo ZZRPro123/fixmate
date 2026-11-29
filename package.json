@@ -17,13 +17,15 @@
   },
   "files": [
     "bin/",
-    "src/"
+    "src/",
+    "schema/"
   ],
   "engines": {
     "node": ">=20"
   },
   "scripts": {
-    "test": "node --test"
+    "test": "node --test",
+    "build:schema": "node scripts/build-schema.js"
   },
   "keywords": [
     "lint",
