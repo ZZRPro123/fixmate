@@ -32,3 +32,32 @@ ones you change. Each rule's options are documented in
 
 Unknown rule names, unknown options and invalid severities are reported as
 errors (exit code 2), so a typo can't silently disable a check.
+
+## Overrides
+
+`overrides` changes rule settings for some files only. Each override has
+`files`, a list of gitignore-style patterns, and `rules`, in the same format
+as above. Overrides are applied in order on top of the top-level `rules`, so
+later ones win.
+
+```json
+{
+  "rules": {
+    "no-multiple-blank-lines": ["warn", { "max": 1 }]
+  },
+  "overrides": [
+    {
+      "files": ["*.md"],
+      "rules": { "no-multiple-blank-lines": "off" }
+    },
+    {
+      "files": ["generated/", "*.snap"],
+      "rules": { "trailing-whitespace": "off", "final-newline": "off" }
+    }
+  ]
+}
+```
+
+Patterns follow `.gitignore` rules: `*.md` matches at any depth,
+`generated/` matches a directory and everything in it, and a pattern
+containing `/`, such as `docs/**/*.md`, is relative to the project root.
