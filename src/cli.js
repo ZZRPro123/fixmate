@@ -8,6 +8,7 @@ const { createIgnore } = require('./ignore');
 const { loadRules } = require('./rules');
 const { lintFile, defaultRuleSet, summarize } = require('./engine');
 const { getReporter } = require('./reporters');
+const { loadConfig, applyRuleSettings, ConfigError } = require('./config');
 
 class UsageError extends Error {}
 
@@ -16,6 +17,7 @@ const OPTIONS = [
   { name: 'help', flags: ['-h', '--help'], type: 'boolean', description: 'Show this help' },
   { name: 'version', flags: ['-v', '--version'], type: 'boolean', description: 'Show the version number' },
   { name: 'fix', flags: ['--fix'], type: 'boolean', description: 'Fix problems in place where possible' },
+  { name: 'config', flags: ['-c', '--config'], type: 'string', argName: 'file', description: 'Use this config file instead of .fixmate.json' },
 ];
 
 function defaultFor(option) {
@@ -122,15 +124,17 @@ function main(argv, io = defaultIO()) {
 
   const paths = opts.paths.length ? opts.paths : ['.'];
   let files;
+  let ruleSet;
   try {
+    const { config } = loadConfig(io.cwd, opts.config);
+    ruleSet = applyRuleSettings(defaultRuleSet(loadRules()), config.rules);
     files = walk(io.cwd, paths, { ignore: createIgnore(DEFAULT_IGNORES) });
   } catch (err) {
-    if (!(err instanceof PathError)) throw err;
+    if (!(err instanceof PathError) && !(err instanceof ConfigError)) throw err;
     io.stderr(`fixmate: ${err.message}\n`);
     return 2;
   }
 
-  const ruleSet = defaultRuleSet(loadRules());
   const results = files.map((file) => lintFile(io.cwd, file, ruleSet, { fix: opts.fix }));
   for (const result of results) {
     if (opts.fix && result.output !== undefined) {
