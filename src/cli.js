@@ -1,5 +1,7 @@
 'use strict';
 
+const fs = require('node:fs');
+const path = require('node:path');
 const pkg = require('../package.json');
 const { walk, DEFAULT_IGNORES, PathError } = require('./walk');
 const { createIgnore } = require('./ignore');
@@ -13,6 +15,7 @@ class UsageError extends Error {}
 const OPTIONS = [
   { name: 'help', flags: ['-h', '--help'], type: 'boolean', description: 'Show this help' },
   { name: 'version', flags: ['-v', '--version'], type: 'boolean', description: 'Show the version number' },
+  { name: 'fix', flags: ['--fix'], type: 'boolean', description: 'Fix problems in place where possible' },
 ];
 
 function defaultFor(option) {
@@ -128,7 +131,12 @@ function main(argv, io = defaultIO()) {
   }
 
   const ruleSet = defaultRuleSet(loadRules());
-  const results = files.map((file) => lintFile(io.cwd, file, ruleSet));
+  const results = files.map((file) => lintFile(io.cwd, file, ruleSet, { fix: opts.fix }));
+  for (const result of results) {
+    if (opts.fix && result.output !== undefined) {
+      fs.writeFileSync(path.resolve(io.cwd, result.path), result.output, 'utf8');
+    }
+  }
   io.stdout(getReporter('text')(results));
   return summarize(results).errorCount > 0 ? 1 : 0;
 }
