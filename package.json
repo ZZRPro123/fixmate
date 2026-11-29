@@ -1,0 +1,38 @@
+{
+  "name": "fixmate",
+  "version": "0.0.0",
+  "description": "Zero-dependency CLI that finds and fixes small, common mistakes in text and config files.",
+  "license": "MIT",
+  "author": "ZZRPro123",
+  "repository": {
+    "type": "git",
+    "url": "git+https://github.com/ZZRPro123/fixmate.git"
+  },
+  "homepage": "https://github.com/ZZRPro123/fixmate#readme",
+  "bugs": {
+    "url": "https://github.com/ZZRPro123/fixmate/issues"
+  },
+  "bin": {
+    "fixmate": "bin/fixmate.js"
+  },
+  "files": [
+    "bin/",
+    "src/"
+  ],
+  "engines": {
+    "node": ">=20"
+  },
+  "scripts": {
+    "test": "node --test"
+  },
+  "keywords": [
+    "lint",
+    "fix",
+    "whitespace",
+    "line-endings",
+    "json",
+    "dotenv",
+    "markdown",
+    "cli"
+  ]
+}
