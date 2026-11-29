@@ -5,8 +5,11 @@ fixmate works without any configuration. To change its behaviour, add a
 directory and then in each parent directory. Use `--config <file>` to point at
 a different file.
 
+Run `fixmate --init` to create a starter file that lists every rule.
+
 ```json
 {
+  "$schema": "https://raw.githubusercontent.com/ZZRPro123/fixmate/main/schema/fixmate.schema.json",
   "rules": {
     "final-newline": "off",
     "mixed-indentation": "error",
@@ -15,6 +18,9 @@ a different file.
   }
 }
 ```
+
+The `$schema` line is optional. With it, editors such as VS Code autocomplete
+rule names and options and underline mistakes as you type.
 
 ## Ignoring files
 
