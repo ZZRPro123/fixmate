@@ -18,6 +18,7 @@ const OPTIONS = [
   { name: 'version', flags: ['-v', '--version'], type: 'boolean', description: 'Show the version number' },
   { name: 'fix', flags: ['--fix'], type: 'boolean', description: 'Fix problems in place where possible' },
   { name: 'config', flags: ['-c', '--config'], type: 'string', argName: 'file', description: 'Use this config file instead of .fixmate.json' },
+  { name: 'listRules', flags: ['--list-rules'], type: 'boolean', description: 'List all rules and exit' },
   { name: 'only', flags: ['--rule'], type: 'list', argName: 'id', description: 'Only run these rules (repeat or comma-separate)' },
   { name: 'disable', flags: ['--disable'], type: 'list', argName: 'id', description: 'Turn these rules off (repeat or comma-separate)' },
 ];
@@ -113,6 +114,16 @@ function helpText() {
   ].join('\n');
 }
 
+function listRulesText(rules) {
+  const width = Math.max(...rules.map((r) => r.id.length)) + 2;
+  const lines = rules.map((rule) => {
+    const severity = (rule.defaultSeverity || 'error').padEnd(5);
+    const fixable = typeof rule.fix === 'function' ? 'fixable' : '       ';
+    return `  ${rule.id.padEnd(width)}${severity}  ${fixable}  ${rule.description}`;
+  });
+  return `${lines.join('\n')}\n\nDocs: https://github.com/ZZRPro123/fixmate/tree/main/docs/rules\n`;
+}
+
 function defaultIO() {
   return {
     stdout: (s) => process.stdout.write(s),
@@ -137,6 +148,10 @@ function main(argv, io = defaultIO()) {
   }
   if (opts.version) {
     io.stdout(`${pkg.version}\n`);
+    return 0;
+  }
+  if (opts.listRules) {
+    io.stdout(listRulesText(loadRules()));
     return 0;
   }
 
