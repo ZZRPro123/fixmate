@@ -1,6 +1,6 @@
 {
   "name": "fixmate",
-  "version": "0.0.0",
+  "version": "0.1.0",
   "description": "Zero-dependency CLI that finds and fixes small, common mistakes in text and config files.",
   "license": "MIT",
   "author": "ZZRPro123",
