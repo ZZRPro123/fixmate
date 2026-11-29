@@ -8,17 +8,17 @@ const rule = require('../../src/rules/bom');
 const { check, fix, run, tempDir } = require('../helpers');
 
 test('reports a BOM', () => {
-  assert.equal(check(rule, '﻿{}\n').length, 1);
+  assert.equal(check(rule, '\ufeff{}\n').length, 1);
   assert.deepEqual(check(rule, '{}\n'), []);
 });
 
 test('fix removes the BOM only', () => {
-  assert.equal(fix(rule, '﻿a﻿b'), 'a﻿b');
+  assert.equal(fix(rule, '\ufeffa\ufeffb'), 'a\ufeffb');
 });
 
 test('PowerShell files are allowed a BOM by default', () => {
-  assert.deepEqual(check(rule, '﻿Write-Host hi\n', { path: 'scripts/setup.PS1' }), []);
-  assert.equal(check(rule, '﻿x\n', { path: 'a.ps1', options: { allowedExtensions: [] } }).length, 1);
+  assert.deepEqual(check(rule, '\ufeffWrite-Host hi\n', { path: 'scripts/setup.PS1' }), []);
+  assert.equal(check(rule, '\ufeffx\n', { path: 'a.ps1', options: { allowedExtensions: [] } }).length, 1);
 });
 
 test('--fix strips the BOM bytes from disk', () => {

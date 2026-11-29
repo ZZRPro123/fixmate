@@ -17,7 +17,7 @@ test('reports override and isolate characters in code', () => {
 });
 
 test('plain right-to-left text and LRM/RLM marks are fine', () => {
-  assert.deepEqual(check(rule, 'const greeting = "مرحبا‏";\n', { path: 'a.js' }), []);
+  assert.deepEqual(check(rule, 'const greeting = "مرحبا\u200f";\n', { path: 'a.js' }), []);
 });
 
 test('prose files are skipped by default', () => {

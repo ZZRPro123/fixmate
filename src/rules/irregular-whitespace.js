@@ -47,7 +47,7 @@ module.exports = {
       let m;
       while ((m = PATTERN.exec(content))) {
         // A BOM at the very start of the file is the bom rule's business.
-        if (i === 0 && m.index === 0 && m[0] === '﻿') continue;
+        if (i === 0 && m.index === 0 && m[0] === '\ufeff') continue;
         const code = m[0].charCodeAt(0);
         issues.push({ line: i + 1, column: m.index + 1, message: `Irregular whitespace ${hex(code)} (${NAMES[code]}).` });
       }

@@ -15,10 +15,10 @@ const err = (text, message, index, opts) => {
 test('accepts everything JSON.parse accepts', () => {
   for (const text of [
     '{}', '[]', '0', '-0.5e+10', '"a\\u00e9\\n"', 'true', 'null',
-    '{"a":[1,2,{"b":null}],"c":"d"}', ' \n\t{ "a" : 1 }\r\n', '﻿{}',
+    '{"a":[1,2,{"b":null}],"c":"d"}', ' \n\t{ "a" : 1 }\r\n', '\ufeff{}',
   ]) {
     ok(text);
-    assert.doesNotThrow(() => JSON.parse(text.replace(/^﻿/, '')));
+    assert.doesNotThrow(() => JSON.parse(text.replace(/^\ufeff/, '')));
   }
 });
 

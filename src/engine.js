@@ -10,7 +10,7 @@ function isBinary(buffer) {
   return false;
 }
 
-// Decodes UTF-8 strictly. A byte order mark is kept as "﻿" so that rules
+// Decodes UTF-8 strictly. A byte order mark is kept as "\ufeff" so that rules
 // can see it. Invalid files are decoded leniently and flagged.
 function decode(buffer) {
   try {
