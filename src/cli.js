@@ -8,7 +8,7 @@ const { createIgnore } = require('./ignore');
 const { loadRules } = require('./rules');
 const { lintFile, lintBuffer, defaultRuleSet, summarize, count } = require('./engine');
 const { getReporter, formats } = require('./reporters');
-const { loadConfig, buildRuleSet, ignorePatterns, ConfigError } = require('./config');
+const { loadConfig, buildRuleSet, ignorePatterns, ConfigError, CONFIG_FILE } = require('./config');
 const { unifiedDiff } = require('./diff');
 const { plural } = require('./text');
 
@@ -28,6 +28,7 @@ const OPTIONS = [
   { name: 'color', flags: ['--no-color'], type: 'boolean', negate: true, default: null, description: 'Disable coloured output (NO_COLOR is also respected)' },
   { name: 'quiet', flags: ['-q', '--quiet'], type: 'boolean', description: 'Report errors only, not warnings' },
   { name: 'maxWarnings', flags: ['--max-warnings'], type: 'number', argName: 'n', description: 'Exit with code 1 if there are more than n warnings' },
+  { name: 'init', flags: ['--init'], type: 'boolean', description: 'Create a starter .fixmate.json in the current directory' },
   { name: 'listRules', flags: ['--list-rules'], type: 'boolean', description: 'List all rules and exit' },
   { name: 'only', flags: ['--rule'], type: 'list', argName: 'id', description: 'Only run these rules (repeat or comma-separate)' },
   { name: 'disable', flags: ['--disable'], type: 'list', argName: 'id', description: 'Turn these rules off (repeat or comma-separate)' },
@@ -124,6 +125,16 @@ function helpText() {
   ].join('\n');
 }
 
+// Every rule at its default severity, so the file doubles as a list of
+// what can be configured.
+function starterConfig(rules) {
+  const config = {
+    rules: Object.fromEntries(rules.map((r) => [r.id, r.defaultSeverity || 'error'])),
+    ignore: [],
+  };
+  return `${JSON.stringify(config, null, 2)}\n`;
+}
+
 function listRulesText(rules) {
   const width = Math.max(...rules.map((r) => r.id.length)) + 2;
   const lines = rules.map((rule) => {
@@ -165,6 +176,16 @@ function main(argv, io = defaultIO()) {
   }
   if (opts.listRules) {
     io.stdout(listRulesText(loadRules()));
+    return 0;
+  }
+  if (opts.init) {
+    const target = path.join(io.cwd, CONFIG_FILE);
+    if (fs.existsSync(target)) {
+      io.stderr(`fixmate: ${CONFIG_FILE} already exists; not overwriting it\n`);
+      return 2;
+    }
+    fs.writeFileSync(target, starterConfig(loadRules()));
+    io.stdout(`Created ${CONFIG_FILE}. Edit it to turn rules off or change their options.\n`);
     return 0;
   }
 
