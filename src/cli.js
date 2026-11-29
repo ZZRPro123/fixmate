@@ -9,6 +9,7 @@ const { loadRules } = require('./rules');
 const { lintFile, defaultRuleSet, summarize } = require('./engine');
 const { getReporter, formats } = require('./reporters');
 const { loadConfig, buildRuleSet, ConfigError } = require('./config');
+const { unifiedDiff } = require('./diff');
 
 class UsageError extends Error {}
 
@@ -17,6 +18,7 @@ const OPTIONS = [
   { name: 'help', flags: ['-h', '--help'], type: 'boolean', description: 'Show this help' },
   { name: 'version', flags: ['-v', '--version'], type: 'boolean', description: 'Show the version number' },
   { name: 'fix', flags: ['--fix'], type: 'boolean', description: 'Fix problems in place where possible' },
+  { name: 'diff', flags: ['--diff'], type: 'boolean', description: 'Show what --fix would change, without writing (exit 1 if anything would)' },
   { name: 'config', flags: ['-c', '--config'], type: 'string', argName: 'file', description: 'Use this config file instead of .fixmate.json' },
   { name: 'format', flags: ['-f', '--format'], type: 'string', argName: 'name', default: 'text', choices: formats, description: `Output format: ${formats.join(', ')} (default: text)` },
   { name: 'listRules', flags: ['--list-rules'], type: 'boolean', description: 'List all rules and exit' },
@@ -168,6 +170,17 @@ function main(argv, io = defaultIO()) {
     if (!(err instanceof PathError) && !(err instanceof ConfigError) && !(err instanceof UsageError)) throw err;
     io.stderr(`fixmate: ${err.message}\n`);
     return 2;
+  }
+
+  if (opts.diff) {
+    let changed = 0;
+    for (const file of files) {
+      const result = lintFile(io.cwd, file, ruleSet, { fix: true });
+      if (result.output === undefined) continue;
+      changed++;
+      io.stdout(unifiedDiff(result.original, result.output, result.path));
+    }
+    return changed > 0 ? 1 : 0;
   }
 
   const results = files.map((file) => lintFile(io.cwd, file, ruleSet, { fix: opts.fix }));
