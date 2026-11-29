@@ -20,8 +20,16 @@ function decode(buffer) {
   }
 }
 
+// Files bigger than this are not read; only rules that declare
+// `binary: true` (and look at ctx.size rather than the content) see them.
+const MAX_READ_BYTES = 32 * 1024 * 1024;
+
 function loadFile(root, relPath) {
   const absolutePath = path.resolve(root, relPath);
+  const { size } = fs.statSync(absolutePath);
+  if (size > MAX_READ_BYTES) {
+    return { path: relPath, absolutePath, root, buffer: null, size, binary: true, tooLarge: true, text: null, validUtf8: true };
+  }
   const buffer = fs.readFileSync(absolutePath);
   const binary = isBinary(buffer);
   const file = { path: relPath, absolutePath, root, buffer, size: buffer.length, binary, text: null, validUtf8: true };
@@ -135,4 +143,4 @@ function summarize(results) {
   return total;
 }
 
-module.exports = { lintFile, fixText, checkFile, loadFile, defaultRuleSet, summarize, isBinary, decode, count, applies, contextFor };
+module.exports = { MAX_READ_BYTES, lintFile, fixText, checkFile, loadFile, defaultRuleSet, summarize, isBinary, decode, count, applies, contextFor };
