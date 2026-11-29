@@ -8,7 +8,7 @@ const { createIgnore } = require('./ignore');
 const { loadRules } = require('./rules');
 const { lintFile, defaultRuleSet, summarize } = require('./engine');
 const { getReporter } = require('./reporters');
-const { loadConfig, applyRuleSettings, ConfigError } = require('./config');
+const { loadConfig, buildRuleSet, ConfigError } = require('./config');
 
 class UsageError extends Error {}
 
@@ -127,7 +127,7 @@ function main(argv, io = defaultIO()) {
   let ruleSet;
   try {
     const { config } = loadConfig(io.cwd, opts.config);
-    ruleSet = applyRuleSettings(defaultRuleSet(loadRules()), config.rules);
+    ruleSet = buildRuleSet(defaultRuleSet(loadRules()), config);
     files = walk(io.cwd, paths, { ignore: createIgnore(DEFAULT_IGNORES) });
   } catch (err) {
     if (!(err instanceof PathError) && !(err instanceof ConfigError)) throw err;

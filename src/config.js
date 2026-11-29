@@ -2,10 +2,11 @@
 
 const fs = require('node:fs');
 const path = require('node:path');
+const { createIgnore } = require('./ignore');
 
 const CONFIG_FILE = '.fixmate.json';
 const SEVERITIES = ['off', 'warn', 'error'];
-const TOP_LEVEL_KEYS = ['$schema', 'rules'];
+const TOP_LEVEL_KEYS = ['$schema', 'rules', 'overrides'];
 
 class ConfigError extends Error {}
 
@@ -64,6 +65,44 @@ function validateConfig(config, name) {
   if (config.rules !== undefined && !isPlainObject(config.rules)) {
     throw new ConfigError(`${name}: "rules" must be an object`);
   }
+  if (config.overrides !== undefined) {
+    if (!Array.isArray(config.overrides)) throw new ConfigError(`${name}: "overrides" must be an array`);
+    config.overrides.forEach((override, i) => {
+      const where = `${name}: overrides[${i}]`;
+      if (!isPlainObject(override)) throw new ConfigError(`${where} must be an object`);
+      for (const key of Object.keys(override)) {
+        if (!['files', 'rules'].includes(key)) throw new ConfigError(`${where} has unknown key "${key}"`);
+      }
+      const { files } = override;
+      if (!Array.isArray(files) || !files.length || !files.every((f) => typeof f === 'string')) {
+        throw new ConfigError(`${where}.files must be a non-empty array of patterns`);
+      }
+      if (!isPlainObject(override.rules)) throw new ConfigError(`${where}.rules must be an object`);
+    });
+  }
+}
+
+// Returns a function from a file path to that file's rule-set entries:
+// the base entries with "rules" applied, then every matching override in
+// order. All settings are validated up front.
+function buildRuleSet(baseEntries, config, name = CONFIG_FILE) {
+  const base = applyRuleSettings(baseEntries, config.rules, name);
+  const overrides = (config.overrides || []).map((override, i) => {
+    const where = `${name}: overrides[${i}]`;
+    applyRuleSettings(base, override.rules, where);
+    return { matcher: createIgnore(override.files), rules: override.rules, where };
+  });
+  if (!overrides.length) return () => base;
+
+  const cache = new Map();
+  return (relPath) => {
+    const matched = overrides.filter((o) => o.matcher.ignores(relPath));
+    const key = matched.map((o) => o.where).join('|');
+    if (!cache.has(key)) {
+      cache.set(key, matched.reduce((entries, o) => applyRuleSettings(entries, o.rules, o.where), base));
+    }
+    return cache.get(key);
+  };
 }
 
 // Normalizes one rule setting: "warn" or ["warn", { ...options }].
@@ -102,4 +141,4 @@ function applyRuleSettings(entries, settings = {}, where = CONFIG_FILE) {
   });
 }
 
-module.exports = { loadConfig, findConfig, applyRuleSettings, parseSetting, ConfigError, CONFIG_FILE, isPlainObject };
+module.exports = { loadConfig, findConfig, applyRuleSettings, buildRuleSet, parseSetting, ConfigError, CONFIG_FILE, isPlainObject };
