@@ -18,7 +18,25 @@ const OPTIONS = [
   { name: 'version', flags: ['-v', '--version'], type: 'boolean', description: 'Show the version number' },
   { name: 'fix', flags: ['--fix'], type: 'boolean', description: 'Fix problems in place where possible' },
   { name: 'config', flags: ['-c', '--config'], type: 'string', argName: 'file', description: 'Use this config file instead of .fixmate.json' },
+  { name: 'only', flags: ['--rule'], type: 'list', argName: 'id', description: 'Only run these rules (repeat or comma-separate)' },
+  { name: 'disable', flags: ['--disable'], type: 'list', argName: 'id', description: 'Turn these rules off (repeat or comma-separate)' },
 ];
+
+// Applies --rule and --disable on top of the configured rule set.
+// A rule named with --rule runs even if the config turned it off.
+function selectRules(ruleSetFor, allRules, only, disable) {
+  const ids = new Set(allRules.map((r) => r.id));
+  for (const id of [...only, ...disable]) {
+    if (!ids.has(id)) throw new UsageError(`unknown rule: ${id} (see --list-rules)`);
+  }
+  if (!only.length && !disable.length) return ruleSetFor;
+  return (relPath) => ruleSetFor(relPath).map((entry) => {
+    const { id } = entry.rule;
+    if (disable.includes(id) || (only.length && !only.includes(id))) return { ...entry, severity: 'off' };
+    if (only.includes(id) && entry.severity === 'off') return { ...entry, severity: entry.rule.defaultSeverity || 'error' };
+    return entry;
+  });
+}
 
 function defaultFor(option) {
   if (option.default !== undefined) return option.default;
@@ -127,10 +145,11 @@ function main(argv, io = defaultIO()) {
   let ruleSet;
   try {
     const { config } = loadConfig(io.cwd, opts.config);
-    ruleSet = buildRuleSet(defaultRuleSet(loadRules()), config);
+    const rules = loadRules();
+    ruleSet = selectRules(buildRuleSet(defaultRuleSet(rules), config), rules, opts.only, opts.disable);
     files = walk(io.cwd, paths, { ignore: createIgnore(DEFAULT_IGNORES) });
   } catch (err) {
-    if (!(err instanceof PathError) && !(err instanceof ConfigError)) throw err;
+    if (!(err instanceof PathError) && !(err instanceof ConfigError) && !(err instanceof UsageError)) throw err;
     io.stderr(`fixmate: ${err.message}\n`);
     return 2;
   }
