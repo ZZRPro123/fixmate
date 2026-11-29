@@ -2,6 +2,11 @@
 
 Choose a format with `--format <name>` (or `-f <name>`).
 
+To preview fixes instead of listing problems, use `--diff`. It prints a
+unified diff of what `--fix` would change, writes nothing, and exits with
+code 1 if any file would change. Carriage returns are shown as `␍` so that
+line-ending changes are visible.
+
 ## text (default)
 
 Human-readable output, grouped by file:
