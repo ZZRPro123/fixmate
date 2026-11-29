@@ -13,7 +13,7 @@ const find = (list, id) => list.find((e) => e.rule.id === id);
 
 test('no config file means defaults', () => {
   const dir = tempDir({});
-  assert.deepEqual(loadConfig(dir), { config: { rules: {} }, file: null });
+  assert.deepEqual(loadConfig(dir), { config: { rules: {}, ignore: [], gitignore: true }, file: null });
 });
 
 test('finds .fixmate.json in a parent directory', () => {

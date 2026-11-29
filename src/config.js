@@ -6,7 +6,7 @@ const { createIgnore } = require('./ignore');
 
 const CONFIG_FILE = '.fixmate.json';
 const SEVERITIES = ['off', 'warn', 'error'];
-const TOP_LEVEL_KEYS = ['$schema', 'rules', 'overrides'];
+const TOP_LEVEL_KEYS = ['$schema', 'rules', 'overrides', 'ignore', 'gitignore'];
 
 class ConfigError extends Error {}
 
@@ -48,7 +48,28 @@ function loadConfig(cwd, explicitPath) {
 }
 
 function emptyConfig() {
-  return { rules: {} };
+  return { rules: {}, ignore: [], gitignore: true };
+}
+
+function readPatternFile(file) {
+  try {
+    return fs.readFileSync(file, 'utf8').split(/\r?\n/);
+  } catch (err) {
+    if (err.code === 'ENOENT') return [];
+    throw err;
+  }
+}
+
+// Ignore patterns, in order: built-in defaults, the root .gitignore (unless
+// "gitignore": false), .fixmateignore, then the config's "ignore" list.
+// Later patterns win, so "!pattern" in a later source can re-include a file.
+function ignorePatterns(root, config, defaults) {
+  return [
+    ...defaults,
+    ...(config.gitignore === false ? [] : readPatternFile(path.join(root, '.gitignore'))),
+    ...readPatternFile(path.join(root, '.fixmateignore')),
+    ...(config.ignore || []),
+  ];
 }
 
 function isPlainObject(value) {
@@ -64,6 +85,12 @@ function validateConfig(config, name) {
   }
   if (config.rules !== undefined && !isPlainObject(config.rules)) {
     throw new ConfigError(`${name}: "rules" must be an object`);
+  }
+  if (config.ignore !== undefined && (!Array.isArray(config.ignore) || !config.ignore.every((p) => typeof p === 'string'))) {
+    throw new ConfigError(`${name}: "ignore" must be an array of patterns`);
+  }
+  if (config.gitignore !== undefined && typeof config.gitignore !== 'boolean') {
+    throw new ConfigError(`${name}: "gitignore" must be true or false`);
   }
   if (config.overrides !== undefined) {
     if (!Array.isArray(config.overrides)) throw new ConfigError(`${name}: "overrides" must be an array`);
@@ -141,4 +168,4 @@ function applyRuleSettings(entries, settings = {}, where = CONFIG_FILE) {
   });
 }
 
-module.exports = { loadConfig, findConfig, applyRuleSettings, buildRuleSet, parseSetting, ConfigError, CONFIG_FILE, isPlainObject };
+module.exports = { loadConfig, findConfig, applyRuleSettings, buildRuleSet, ignorePatterns, parseSetting, ConfigError, CONFIG_FILE, isPlainObject };

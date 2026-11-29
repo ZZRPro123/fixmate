@@ -8,7 +8,7 @@ const { createIgnore } = require('./ignore');
 const { loadRules } = require('./rules');
 const { lintFile, defaultRuleSet, summarize } = require('./engine');
 const { getReporter, formats } = require('./reporters');
-const { loadConfig, buildRuleSet, ConfigError } = require('./config');
+const { loadConfig, buildRuleSet, ignorePatterns, ConfigError } = require('./config');
 const { unifiedDiff } = require('./diff');
 
 class UsageError extends Error {}
@@ -165,7 +165,7 @@ function main(argv, io = defaultIO()) {
     const { config } = loadConfig(io.cwd, opts.config);
     const rules = loadRules();
     ruleSet = selectRules(buildRuleSet(defaultRuleSet(rules), config), rules, opts.only, opts.disable);
-    files = walk(io.cwd, paths, { ignore: createIgnore(DEFAULT_IGNORES) });
+    files = walk(io.cwd, paths, { ignore: createIgnore(ignorePatterns(io.cwd, config, DEFAULT_IGNORES)) });
   } catch (err) {
     if (!(err instanceof PathError) && !(err instanceof ConfigError) && !(err instanceof UsageError)) throw err;
     io.stderr(`fixmate: ${err.message}\n`);
