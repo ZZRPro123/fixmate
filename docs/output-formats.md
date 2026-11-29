@@ -50,3 +50,19 @@ listed, including files without problems.
 - `line` and `column` start at 1.
 - `fixed` is `true` when `--fix` changed the file. `issues` then lists only
   problems that remain.
+
+## github
+
+[Workflow commands](https://docs.github.com/actions/reference/workflow-commands-for-github-actions)
+for GitHub Actions. Each problem becomes an annotation that GitHub shows on
+the pull request, next to the line it refers to. Errors become `::error`,
+warnings become `::warning`.
+
+```yaml
+- run: npx fixmate --format github
+```
+
+```text
+::error file=src/app.js,line=3,col=14,title=fixmate (trailing-whitespace)::Trailing whitespace.
+fixmate: 1 error, 0 warnings in 12 files
+```

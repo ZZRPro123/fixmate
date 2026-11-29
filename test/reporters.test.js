@@ -31,5 +31,22 @@ test('json output marks fixed files', () => {
 test('an unknown format exits 2', () => {
   const { code, stderr } = run(['--format', 'xml'], tempDir({}));
   assert.equal(code, 2);
-  assert.match(stderr, /must be one of: text, json/);
+  assert.match(stderr, /must be one of: text, json, github/);
+});
+
+test('--format github prints workflow annotations', () => {
+  const dir = tempDir({ 'src/a,b.txt': 'x  \n', 'c.py': 'if x:\n    a\n\tb\n' });
+  const { stdout } = run(['--format', 'github'], dir);
+  const lines = stdout.trim().split('\n');
+  assert.deepEqual(lines, [
+    '::warning file=c.py,line=3,col=1,title=fixmate (mixed-indentation)::Indented with tabs, but most of this file uses spaces.',
+    '::error file=src/a%2Cb.txt,line=1,col=2,title=fixmate (trailing-whitespace)::Trailing whitespace.',
+    'fixmate: 1 error, 1 warning in 2 files',
+  ]);
+});
+
+test('github escaping handles newlines, percent signs, colons and commas', () => {
+  const { escapeData, escapeProperty } = require('../src/reporters/github');
+  assert.equal(escapeData('50% done\nnext'), '50%25 done%0Anext');
+  assert.equal(escapeProperty('a:b,c'), 'a%3Ab%2Cc');
 });
