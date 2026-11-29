@@ -1,0 +1,28 @@
+name: fixmate
+description: Find small, common mistakes in text and config files and show them as pull request annotations.
+author: ZZRPro123
+branding:
+  icon: check-circle
+  color: green
+
+inputs:
+  args:
+    description: Extra command-line arguments, e.g. "--max-warnings 0" or "src docs".
+    required: false
+    default: ''
+  working-directory:
+    description: Directory to run fixmate in.
+    required: false
+    default: '.'
+
+runs:
+  using: composite
+  steps:
+    # fixmate has no dependencies, so it runs straight from the action's
+    # checkout with the Node.js that GitHub-hosted runners already have.
+    - name: Run fixmate
+      shell: bash
+      working-directory: ${{ inputs.working-directory }}
+      env:
+        FIXMATE_ARGS: ${{ inputs.args }}
+      run: node "$GITHUB_ACTION_PATH/bin/fixmate.js" --format github $FIXMATE_ARGS
