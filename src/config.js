@@ -168,4 +168,4 @@ function applyRuleSettings(entries, settings = {}, where = CONFIG_FILE) {
   });
 }
 
-module.exports = { loadConfig, findConfig, applyRuleSettings, buildRuleSet, ignorePatterns, parseSetting, ConfigError, CONFIG_FILE, isPlainObject };
+module.exports = { validateConfig, emptyConfig, loadConfig, findConfig, applyRuleSettings, buildRuleSet, ignorePatterns, parseSetting, ConfigError, CONFIG_FILE, isPlainObject };

@@ -12,6 +12,7 @@
   "bugs": {
     "url": "https://github.com/ZZRPro123/fixmate/issues"
   },
+  "main": "src/index.js",
   "bin": {
     "fixmate": "bin/fixmate.js"
   },
