@@ -82,13 +82,47 @@ function count(issues) {
   return { errorCount, warningCount, fixableCount };
 }
 
+const MAX_FIX_PASSES = 5;
+
+// Applies every fixable rule that reports a problem, repeating until the text
+// stops changing (one rule's fix can expose work for another). Files that are
+// binary or not valid UTF-8 are never fixed, since rewriting them could
+// corrupt data.
+function fixText(file, entries) {
+  let text = file.text;
+  if (file.binary || !file.validUtf8 || text === null) return text;
+  for (let pass = 0; pass < MAX_FIX_PASSES; pass++) {
+    const before = text;
+    for (const entry of entries) {
+      if (typeof entry.rule.fix !== 'function' || !applies(entry, file)) continue;
+      const ctx = contextFor(file, entry, text);
+      const found = entry.rule.check(ctx) || [];
+      if (found.length) text = entry.rule.fix(ctx);
+    }
+    if (text === before) break;
+  }
+  return text;
+}
+
 // Lints one file. `ruleSet` is a list of entries or a function from a file
 // path to a list of entries (so settings can differ per file).
-function lintFile(root, relPath, ruleSet) {
+// With `fix: true`, the result's `output` holds the fixed text when it
+// differs from the original; issues are those that remain after fixing.
+function lintFile(root, relPath, ruleSet, { fix = false } = {}) {
   const entries = typeof ruleSet === 'function' ? ruleSet(relPath) : ruleSet;
   const file = loadFile(root, relPath);
-  const issues = checkFile(file, entries);
-  return { path: relPath, issues, ...count(issues) };
+  const result = { path: relPath };
+  let text = file.text;
+  if (fix) {
+    const fixed = fixText(file, entries);
+    if (fixed !== file.text) {
+      result.output = fixed;
+      result.original = file.text;
+      text = fixed;
+    }
+  }
+  const issues = checkFile(file, entries, text);
+  return { ...result, issues, ...count(issues) };
 }
 
 function summarize(results) {
@@ -101,4 +135,4 @@ function summarize(results) {
   return total;
 }
 
-module.exports = { lintFile, checkFile, loadFile, defaultRuleSet, summarize, isBinary, decode, count, applies, contextFor };
+module.exports = { lintFile, fixText, checkFile, loadFile, defaultRuleSet, summarize, isBinary, decode, count, applies, contextFor };
