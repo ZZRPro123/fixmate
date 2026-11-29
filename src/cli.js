@@ -1,6 +1,11 @@
 'use strict';
 
 const pkg = require('../package.json');
+const { walk, DEFAULT_IGNORES, PathError } = require('./walk');
+const { createIgnore } = require('./ignore');
+const { loadRules } = require('./rules');
+const { lintFile, defaultRuleSet, summarize } = require('./engine');
+const { getReporter } = require('./reporters');
 
 class UsageError extends Error {}
 
@@ -112,8 +117,20 @@ function main(argv, io = defaultIO()) {
     return 0;
   }
 
-  io.stdout('fixmate has no rules yet.\n');
-  return 0;
+  const paths = opts.paths.length ? opts.paths : ['.'];
+  let files;
+  try {
+    files = walk(io.cwd, paths, { ignore: createIgnore(DEFAULT_IGNORES) });
+  } catch (err) {
+    if (!(err instanceof PathError)) throw err;
+    io.stderr(`fixmate: ${err.message}\n`);
+    return 2;
+  }
+
+  const ruleSet = defaultRuleSet(loadRules());
+  const results = files.map((file) => lintFile(io.cwd, file, ruleSet));
+  io.stdout(getReporter('text')(results));
+  return summarize(results).errorCount > 0 ? 1 : 0;
 }
 
 module.exports = { main, parseArgs, helpText, UsageError, OPTIONS };
